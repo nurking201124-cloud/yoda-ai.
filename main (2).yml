@@ -1,0 +1,55 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Loyihani yigish
+        run: |
+          P=/tmp/yoda
+          mkdir -p $P/app/src/main/java/uz/yoda/assistant
+          pick() { ls $1* 2>/dev/null | grep -v ' ' | sort -V | tail -1; }
+          cp "$(pick yoda_settings)" $P/settings.gradle
+          cp "$(pick yoda_build)" $P/build.gradle
+          cp "$(pick yoda_gradle)" $P/gradle.properties
+          cp "$(pick yoda_app_build)" $P/app/build.gradle
+          cp "$(pick yoda_AndroidManifest)" $P/app/src/main/AndroidManifest.xml
+          cp "$(pick yoda_MainActivity)" $P/app/src/main/java/uz/yoda/assistant/MainActivity.kt
+          cp "$(pick yoda_YodaService)" $P/app/src/main/java/uz/yoda/assistant/YodaService.kt
+          echo "Tanlangan fayllar:"
+          pick yoda_MainActivity
+          pick yoda_YodaService
+
+      - name: Imzo kaliti
+        run: |
+          if [ -f yoda_keystore_b64.txt ]; then
+            mkdir -p ~/.android
+            base64 -d yoda_keystore_b64.txt > ~/.android/debug.keystore
+            echo "Imzo kaliti ornatildi"
+          else
+            echo "Imzo kaliti topilmadi"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        working-directory: /tmp/yoda
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yoda-APK
+          path: /tmp/yoda/app/build/outputs/apk/debug/app-debug.apk
