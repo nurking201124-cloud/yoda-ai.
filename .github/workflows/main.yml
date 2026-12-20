@@ -10,8 +10,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fayllar royxati
-        run: find . -maxdepth 3 -not -path './.git/*' | sort | head -80
+      - name: Loyihani nuqtasiz papkaga ko'chirish
+        run: |
+          mkdir -p /tmp/yoda
+          cp -r . /tmp/yoda/
+          rm -rf /tmp/yoda/.git
+          ls -la /tmp/yoda
 
       - uses: actions/setup-java@v4
         with:
@@ -21,15 +25,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+          build-root-directory: /tmp/yoda
 
       - name: Build debug APK
-        run: |
-          DIR=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -1)")
-          echo "Gradle papkasi: $DIR"
-          cd "$DIR"
-          gradle assembleDebug --no-daemon
+        working-directory: /tmp/yoda
+        run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: Yoda-APK
-          path: '**/app-debug.apk'
+          path: /tmp/yoda/app/build/outputs/apk/debug/app-debug.apk
